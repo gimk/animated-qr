@@ -12,6 +12,7 @@
 import { animateQr, type AnimateOptions, type QrController } from "./animate.js";
 import type { Ecl, Layout } from "./core.js";
 import { PATTERN_NAMES, type PatternInput, type PatternOptions } from "./patterns.js";
+import type { ZoneColors } from "./render.js";
 
 const Base = (typeof HTMLElement !== "undefined" ? HTMLElement : class {}) as typeof HTMLElement;
 
@@ -30,6 +31,10 @@ const ATTRIBUTES = [
   "light",
   "invert",
   "quiet-zone",
+  "function-color",
+  "content-color",
+  "filler-color",
+  "error-correction-color",
   "paused",
   "label",
 ];
@@ -54,6 +59,10 @@ const ATTRIBUTES = [
  * - `light`: light module and quiet-zone colour, or "transparent". Default: "#ffffff".
  * - `invert`: boolean attribute, swap dark and light colours. Default: false.
  * - `quiet-zone`: quiet zone width in modules. Default: 4.
+ * - `function-color`: dark colour of the function patterns (finder, timing, alignment, format, version). Default: `dark`.
+ * - `content-color`: dark colour of the content modules (mode, length, text bytes, terminator). Default: `dark`.
+ * - `filler-color`: dark colour of the filler and remainder modules. Default: `dark`.
+ * - `error-correction-color`: dark colour of the Reed–Solomon error-correction modules. Default: `dark`.
  * - `paused`: boolean attribute, pause the animation when present. Default: false.
  * - `label`: aria-label on the internal canvas. Default: "QR code: " + text.
  *
@@ -219,6 +228,20 @@ export class AnimatedQrElement extends Base {
     const maskNum = maskRaw === null ? NaN : Number(maskRaw);
     const patternAttr = this.getAttribute("pattern");
     const patternKnown = patternAttr !== null && (PATTERN_NAMES as readonly string[]).includes(patternAttr);
+    // Zone colours: build zoneColors only from the attributes that are present.
+    const zones: ZoneColors = {};
+    let hasZones = false;
+    const zoneAttr = (attr: string, key: keyof ZoneColors): void => {
+      const value = this.getAttribute(attr);
+      if (value !== null) {
+        zones[key] = value;
+        hasZones = true;
+      }
+    };
+    zoneAttr("function-color", "function");
+    zoneAttr("content-color", "content");
+    zoneAttr("filler-color", "filler");
+    zoneAttr("error-correction-color", "errorCorrection");
     return {
       text: this.getAttribute("text") ?? "",
       pattern: this.customPattern ?? (patternKnown ? (patternAttr as PatternInput) : "wave"),
@@ -234,6 +257,7 @@ export class AnimatedQrElement extends Base {
       light: this.getAttribute("light") ?? undefined,
       invert: this.hasAttribute("invert"),
       quietZone: num("quiet-zone", 4),
+      zoneColors: hasZones ? zones : undefined,
     };
   }
 }

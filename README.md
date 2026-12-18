@@ -148,6 +148,7 @@ Draws into `canvas` using `requestAnimationFrame` and returns a `QrController`. 
 | `light` | `string` | `"#ffffff"` | Light module and quiet-zone colour, or `"transparent"`. |
 | `invert` | `boolean` | `false` | Swap dark and light colours. |
 | `quietZone` | `number` | `4` | Quiet zone width in modules. |
+| `zoneColors` | `ZoneColors` | `undefined` | Dark colour per zone; zones you leave out use `dark`. |
 | `onFrame` | `(modules: Uint8Array, layout: Layout, t: number) => void` | `undefined` | Called after each drawn frame. |
 | `warnings` | `boolean` | `true` | Write a console warning when less than 10% of the code can animate. |
 
@@ -187,6 +188,10 @@ All attributes except `text` are optional and react to live changes.
 | `light` | CSS colour or `"transparent"` | `"#ffffff"` | Light module and quiet-zone colour. |
 | `invert` | boolean attribute | `false` | Swap dark and light colours. |
 | `quiet-zone` | `number` | `4` | Quiet zone width in modules. |
+| `function-color` | CSS colour | `dark` | Dark colour of the function patterns (finder, timing, alignment, format, version). |
+| `content-color` | CSS colour | `dark` | Dark colour of the content modules (mode, length, text bytes, terminator). |
+| `filler-color` | CSS colour | `dark` | Dark colour of the filler and remainder modules. |
+| `error-correction-color` | CSS colour | `dark` | Dark colour of the Reed–Solomon error-correction modules. |
 | `paused` | boolean attribute | `false` | Pause the animation when present. |
 | `label` | `string` | `"QR code: " + text` | `aria-label` on the internal `<canvas role="img">`. |
 
@@ -288,13 +293,33 @@ Tips:
 - Use features of 2 modules or more. Very small details look like the error-correction modules, which change in each frame.
 - The `scale` option does not apply to custom patterns. Put your own scale in the function.
 
+### Colour each zone
+
+`zoneColors` gives a dark colour to each zone. A zone you leave out uses `dark`.
+
+```ts
+animateQr(canvas, {
+  text: "https://example.com",
+  pattern: "blobs",
+  zoneColors: { function: "#334155", content: "#1d4ed8", filler: "#c2410c", errorCorrection: "#6d28d9" },
+});
+```
+
+```html
+<animated-qr text="https://example.com" pattern="blobs" filler-color="#c2410c" error-correction-color="#6d28d9"></animated-qr>
+```
+
+A scanner sees only dark and light. Keep every zone colour much darker than `light`: deep blues, purples, greys and burnt orange work; yellow, light orange or light green do not.
+
+With `invert`, the zone colours go to the light modules, and they must stay much lighter than `dark`. Dark zone colours on an inverted code are hard to scan, so do not combine them.
+
 ### Renderers
 
-The pixel renderer accepts `ColorOptions`: `dark` (default `"#111214"`), `light` (default `"#ffffff"` or `"transparent"`), `invert` (default `false`), and `quietZone` (default `4`).
+The pixel renderer accepts `ColorOptions`: `dark` (default `"#111214"`), `light` (default `"#ffffff"` or `"transparent"`), `invert` (default `false`), `quietZone` (default `4`), and `zoneColors` (default `undefined`) — a dark colour per zone, with the keys `function`, `content`, `filler` and `errorCorrection` (see [Colour each zone](#colour-each-zone)).
 
 - `canvasSide(L, moduleSize, quietZone?)` — returns `(L.size + 2 * quietZone) * moduleSize` in device pixels.
 - `renderPixels(ctx, L, modules, { moduleSize, ...colorOptions })` — draws square modules at `(0, 0)`.
-- `toRgba(L, modules, opts?)` — pure DOM-free pixel rendering returning `{ width, height, data: Uint8ClampedArray }`. Here `dark` and `light` are `[r, g, b, a]` tuples in `0..255` (defaults `[17, 18, 20, 255]` and `[255, 255, 255, 255]`).
+- `toRgba(L, modules, opts?)` — pure DOM-free pixel rendering returning `{ width, height, data: Uint8ClampedArray }`. Here `dark` and `light` are `[r, g, b, a]` tuples in `0..255` (defaults `[17, 18, 20, 255]` and `[255, 255, 255, 255]`), and `zoneColors` takes the same four keys as `[r, g, b, a]` tuples.
 
 ### Core
 

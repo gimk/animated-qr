@@ -6,12 +6,19 @@ import {
   type PatternInput,
   type PatternOptions,
   type QrController,
+  type ZoneColors,
 } from "../src/index.ts";
 import "../src/element.ts";
 
 const DEFAULT_DARK = "#111214";
 const DEFAULT_LIGHT = "#ffffff";
 const CDN_URL = "https://cdn.jsdelivr.net/npm/animated-qr@0.1/dist/element.js";
+const ZONE_COLORS = {
+  function: "#334155",
+  content: "#1d4ed8",
+  filler: "#c2410c",
+  errorCorrection: "#6d28d9",
+};
 
 function getEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -39,6 +46,7 @@ const inputDark = getEl<HTMLInputElement>("opt-dark");
 const inputLight = getEl<HTMLInputElement>("opt-light");
 const inputTransparent = getEl<HTMLInputElement>("opt-transparent");
 const inputInvert = getEl<HTMLInputElement>("opt-invert");
+const inputZones = getEl<HTMLInputElement>("opt-zones");
 
 const valSpeed = getEl<HTMLSpanElement>("val-speed");
 const valFps = getEl<HTMLSpanElement>("val-fps");
@@ -68,6 +76,7 @@ interface DemoState {
   light: string;
   transparent: boolean;
   invert: boolean;
+  zones: boolean;
   size: number;
 }
 
@@ -90,6 +99,7 @@ function readState(): DemoState {
     light: inputLight.value,
     transparent: inputTransparent.checked,
     invert: inputInvert.checked,
+    zones: inputZones.checked,
     size: Number.parseInt(inputSize.value, 10),
   };
 }
@@ -100,6 +110,10 @@ function patternOptsFrom(state: DemoState): PatternOptions {
 
 function effectiveLight(state: DemoState): string {
   return state.transparent ? "transparent" : state.light;
+}
+
+function zoneColorsFrom(state: DemoState): ZoneColors | undefined {
+  return state.zones ? ZONE_COLORS : undefined;
 }
 
 function escapeAttr(value: string): string {
@@ -135,6 +149,12 @@ function updateSnippets(state: DemoState): void {
   const light = effectiveLight(state);
   if (light.toLowerCase() !== DEFAULT_LIGHT) attrs.push(`light="${light}"`);
   if (state.invert) attrs.push("invert");
+  if (state.zones) {
+    attrs.push(`function-color="${ZONE_COLORS.function}"`);
+    attrs.push(`content-color="${ZONE_COLORS.content}"`);
+    attrs.push(`filler-color="${ZONE_COLORS.filler}"`);
+    attrs.push(`error-correction-color="${ZONE_COLORS.errorCorrection}"`);
+  }
 
   const attrStr = attrs.join("\n  ");
   snippetCdn.textContent =
@@ -158,6 +178,11 @@ function updateSnippets(state: DemoState): void {
     optsLines.push(`  light: ${JSON.stringify(light)},`);
   }
   if (state.invert) optsLines.push("  invert: true,");
+  if (state.zones) {
+    optsLines.push(
+      `  zoneColors: { function: "${ZONE_COLORS.function}", content: "${ZONE_COLORS.content}", filler: "${ZONE_COLORS.filler}", errorCorrection: "${ZONE_COLORS.errorCorrection}" },`,
+    );
+  }
 
   snippetNpm.textContent =
     `import { animateQr } from "animated-qr";\n\n` +
@@ -190,6 +215,7 @@ const controller = animateQr(canvas, {
   dark: initialState.dark,
   light: effectiveLight(initialState),
   invert: initialState.invert,
+  zoneColors: zoneColorsFrom(initialState),
   warnings: false, // the demo shows the low-room hint itself
 });
 
@@ -237,6 +263,7 @@ function applyOptions(): void {
       dark: state.dark,
       light: effectiveLight(state),
       invert: state.invert,
+      zoneColors: zoneColorsFrom(state),
     });
     textError.textContent = "";
     updateInfo(controller);
@@ -259,6 +286,7 @@ inputDark.addEventListener("input", applyOptions);
 inputLight.addEventListener("input", applyOptions);
 inputTransparent.addEventListener("change", applyOptions);
 inputInvert.addEventListener("change", applyOptions);
+inputZones.addEventListener("change", applyOptions);
 
 togglePlayBtn.addEventListener("click", () => {
   userPaused = !userPaused;

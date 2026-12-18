@@ -152,7 +152,13 @@ export function animateQr(canvas: HTMLCanvasElement, options: AnimateOptions): Q
   function draw(atT: number): void {
     if (!ctx) return;
     const modules = frameAt(L, pattern, atT);
-    const colors = { dark: opts.dark, light: opts.light, invert: opts.invert, quietZone: opts.quietZone };
+    const colors = {
+      dark: opts.dark,
+      light: opts.light,
+      invert: opts.invert,
+      quietZone: opts.quietZone,
+      zoneColors: opts.zoneColors,
+    };
     renderPixels(ctx, L, modules, { ...colors, moduleSize });
     opts.onFrame?.(modules, L, atT);
   }
