@@ -2,7 +2,7 @@
 
 Standards-valid, scannable animated QR codes drawn in the unused padding codewords, with zero runtime dependencies.
 
-Live demo: https://gimk.github.io/animated-qr/
+Live demo: https://www.pantoine.com/animated-qr/
 
 ## The idea
 

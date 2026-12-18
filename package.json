@@ -19,7 +19,7 @@
     "type": "git",
     "url": "git+https://github.com/gimk/animated-qr.git"
   },
-  "homepage": "https://gimk.github.io/animated-qr/",
+  "homepage": "https://www.pantoine.com/animated-qr/",
   "bugs": "https://github.com/gimk/animated-qr/issues",
   "engines": {
     "node": ">=18"
