@@ -165,9 +165,14 @@ function updateSnippets(state: DemoState): void {
     `const ctrl = animateQr(canvas, {\n${optsLines.join("\n")}\n});`;
 }
 
-function updatePlayButton(ctrl: QrController): void {
-  togglePlayBtn.textContent = ctrl.playing ? "Pause" : "Play";
-  togglePlayBtn.setAttribute("aria-pressed", String(!ctrl.playing));
+// The button shows what the user chose, not `controller.playing`: that is
+// also false while the canvas is off screen or the tab is hidden.
+let userPaused = false;
+function updatePlayButton(_ctrl: QrController): void {
+  const off = selectPattern.value === "off";
+  togglePlayBtn.disabled = off;
+  togglePlayBtn.textContent = userPaused || off ? "Play" : "Pause";
+  togglePlayBtn.setAttribute("aria-pressed", String(userPaused));
 }
 
 const initialState = readState();
@@ -214,6 +219,8 @@ function applyPattern(): void {
   const state = readState();
   updateReadouts(state);
   controller.setPattern(state.pattern, patternOptsFrom(state));
+  if (userPaused) controller.pause();
+  updatePlayButton(controller);
   updateSnippets({ ...state, text: lastGoodText });
 }
 
@@ -254,11 +261,9 @@ inputTransparent.addEventListener("change", applyOptions);
 inputInvert.addEventListener("change", applyOptions);
 
 togglePlayBtn.addEventListener("click", () => {
-  if (controller.playing) {
-    controller.pause();
-  } else {
-    controller.play();
-  }
+  userPaused = !userPaused;
+  if (userPaused) controller.pause();
+  else controller.play();
   updatePlayButton(controller);
 });
 

@@ -11,11 +11,9 @@ import {
   createPattern,
   frameAt,
   padFiller,
-  patterns,
   resolvePattern,
   toRgba,
   type Layout,
-  type PatternOptions,
 } from "../src/index.js";
 
 /** Decode a frame: toRgba -> jsQR -> UTF-8 text. Returns null when undecodable. */
@@ -26,27 +24,15 @@ function decode(L: Layout, modules: Uint8Array, invert = false): string | null {
   return new TextDecoder().decode(Uint8Array.from(result.binaryData));
 }
 
-/** A seeded random source in [0, 1), so stateful patterns are deterministic. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let x = Math.imul(a ^ (a >>> 15), 1 | a);
-    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const TEXT = "https://example.com/animated-qr";
 const TIMES = [0, 0.37, 1.1, 2.5, 7.3];
 
 describe("every pattern frame decodes", () => {
   for (const name of PATTERN_NAMES) {
     it(`pattern "${name}" decodes at t = ${TIMES.join(", ")}`, () => {
-      const opts: PatternOptions | undefined = name === "life" ? { random: mulberry32(42) } : undefined;
-      const pattern = resolvePattern(name, opts);
+      const pattern = resolvePattern(name);
       const L = build({ text: TEXT, ecl: "M", minVersion: 5 });
-      // Stateful patterns: frames are drawn in time order on the same instance.
+      // Frames are drawn in time order on the same instance.
       for (const t of TIMES) {
         const modules = frameAt(L, pattern, t);
         expect(decode(L, modules), `pattern "${name}" at t=${t}`).toBe(TEXT);
@@ -100,24 +86,6 @@ describe("more decode cases", () => {
     expect(a).not.toEqual(b); // the animation is real
     expect(decode(L, a)).toBe(TEXT);
     expect(decode(L, b)).toBe(TEXT);
-  });
-
-  it("two patterns.life() instances with different seeds keep separate state", () => {
-    const L = build({ text: TEXT, ecl: "M", minVersion: 5 });
-    const l1 = patterns.life({ random: mulberry32(1) });
-    const l2 = patterns.life({ random: mulberry32(2) });
-    const f1 = frameAt(L, l1, 0).slice();
-    const f2 = frameAt(L, l2, 0).slice();
-    expect(f1).not.toEqual(f2);
-    expect(decode(L, f1)).toBe(TEXT);
-    expect(decode(L, f2)).toBe(TEXT);
-    for (const t of [0.5, 1.1, 2.5, 7.3]) {
-      const a = frameAt(L, l1, t).slice();
-      const b = frameAt(L, l2, t).slice();
-      expect(a).not.toEqual(b);
-      expect(decode(L, a)).toBe(TEXT);
-      expect(decode(L, b)).toBe(TEXT);
-    }
   });
 
   it("build throws when the text is too long, and names the needed version", () => {

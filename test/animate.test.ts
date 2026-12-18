@@ -84,7 +84,7 @@ describe("animateQr static patterns", () => {
 describe("public pattern API", () => {
   it("does not export individual pattern factories", async () => {
     const keys = Object.keys(await import("../src/index.ts"));
-    for (const name of ["wave", "life"]) {
+    for (const name of ["wave", "blobs"]) {
       expect(keys).not.toContain(name);
     }
   });

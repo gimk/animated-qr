@@ -41,7 +41,7 @@ const ATTRIBUTES = [
  *
  * Attributes (all optional except `text`, all react to live changes):
  * - `text`: content encoded in the QR code. Required.
- * - `pattern`: "wave" | "ripple" | "spiral" | "life" | "off". Default: "wave".
+ * - `pattern`: "wave" | "ripple" | "spiral" | "blobs" | "off". Default: "wave".
  * - `ecl`: "L" | "M" | "Q" | "H". Default: "M".
  * - `version`: fixed QR version (1-40) or "auto". Default: "auto".
  * - `min-version`: minimum QR version. Default: 5.

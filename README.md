@@ -200,20 +200,19 @@ document.querySelector("animated-qr").addEventListener("error", (e) => console.w
 
 ### Patterns
 
-`PATTERN_NAMES` contains `["wave", "ripple", "spiral", "life", "off"]`.
+`PATTERN_NAMES` contains `["wave", "ripple", "spiral", "blobs", "off"]`.
 
 - `wave`: moving sine wave stripes.
 - `ripple`: expanding concentric rings.
 - `spiral`: rotating spiral arms.
-- `life`: Conway's Game of Life simulation.
+- `blobs`: soft round shapes that move over the code, join and separate.
 - `off` (or `null`): static QR spec padding (`0xEC` / `0x11`).
 
 `PatternOptions`:
 
 - `scale?: number` — feature size multiplier (default `1`).
-- `random?: () => number` — random source in `[0, 1)` for `"life"` (default `Math.random`).
 
-Factory helpers on `patterns` (`wave`, `ripple`, `spiral`, `life`) create a fresh `Pattern` instance. The only stateful built-in pattern is `life`, and each instance keeps its own state. Use `createPattern(name, opts)` or `resolvePattern(input, opts)` to build patterns from configuration, and `frameAt(layout, pattern, t)` to compute one frame.
+Factory helpers on `patterns` (`wave`, `ripple`, `spiral`, `blobs`) create a fresh `Pattern` instance. All built-in patterns are stateless. Use `createPattern(name, opts)` or `resolvePattern(input, opts)` to build patterns from configuration, and `frameAt(layout, pattern, t)` to compute one frame.
 
 ### Custom patterns
 
@@ -256,7 +255,7 @@ function rain(): Pattern {
   return {
     name: "rain",
     update(t, size) {
-      if (heads.length !== size) heads = Array.from({ length: size }, () => Math.random() * size);
+      if (heads.length !== size) heads = Array.from({ length: size }, (_, x) => (x * 7) % size);
       const dt = Math.max(0, t - last);
       last = t;
       for (let x = 0; x < size; x++) heads[x] = (heads[x] + dt * 10) % size;

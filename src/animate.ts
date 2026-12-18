@@ -22,7 +22,7 @@ export interface AnimateOptions extends ColorOptions {
   text: string;
   /** Built-in pattern name, "off", null, a PatternFn, or a Pattern. Default: "wave". */
   pattern?: PatternInput;
-  /** Options passed to createPattern / resolvePattern (scale, random). Default: {} (none). */
+  /** Options passed to createPattern / resolvePattern (scale). Default: {} (none). */
   patternOptions?: PatternOptions;
   /** Error correction level: "L" | "M" | "Q" | "H". Default: "M". */
   ecl?: Ecl;

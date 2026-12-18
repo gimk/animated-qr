@@ -1,6 +1,6 @@
 {
   "name": "animated-qr",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Animated QR codes: the spare capacity plays an animation, and every frame stays a valid, scannable QR code.",
   "license": "MIT",
   "author": "gimk",

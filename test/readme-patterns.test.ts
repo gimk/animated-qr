@@ -38,7 +38,7 @@ function rain(): Pattern {
   return {
     name: "rain",
     update(t, size) {
-      if (heads.length !== size) heads = Array.from({ length: size }, () => Math.random() * size);
+      if (heads.length !== size) heads = Array.from({ length: size }, (_, x) => (x * 7) % size);
       const dt = Math.max(0, t - last);
       last = t;
       for (let x = 0; x < size; x++) heads[x] = (heads[x] + dt * 10) % size;

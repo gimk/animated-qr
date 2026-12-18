@@ -4,8 +4,8 @@
  * A pattern decides, for each filler module (x, y) at time t (seconds),
  * whether that module is dark. The encoder (core.ts) turns those wishes into
  * codewords and recomputes the error correction, so every frame stays a
- * valid QR code. Stateless patterns are small objects; life is the only
- * stateful pattern and has its own private state (two instances never share).
+ * valid QR code. All built-in patterns are stateless. Custom patterns can
+ * keep state with the optional `update` hook.
  */
 import { frame, padFiller, type Layout } from "./core.js";
 
@@ -17,28 +17,26 @@ export interface Pattern {
   readonly name: string;
   /** Decide for each filler module (x, y) at time t whether it is dark. */
   at: PatternFn;
-  /** Optional: called once per frame, before `at`, with the same t and size. For stateful patterns. */
+  /** Optional: called once per frame, before `at`, with the same t and size. Custom patterns can use it to keep state. */
   update?(t: number, size: number): void;
 }
 
 /** What the API accepts wherever a pattern is expected. "off" or null = static spec padding. */
 export type PatternInput = PatternName | "off" | null | PatternFn | Pattern;
 /** Names of the built-in patterns. */
-export type PatternName = "wave" | "ripple" | "spiral" | "life";
+export type PatternName = "wave" | "ripple" | "spiral" | "blobs";
 /** All pattern names the `pattern` option and attribute accept, including "off". */
-export const PATTERN_NAMES: readonly ["wave", "ripple", "spiral", "life", "off"] = [
+export const PATTERN_NAMES: readonly ["wave", "ripple", "spiral", "blobs", "off"] = [
   "wave",
   "ripple",
   "spiral",
-  "life",
+  "blobs",
   "off",
 ];
 
 export interface PatternOptions {
   /** Feature size multiplier (k in the formulas). Default 1. */
   scale?: number;
-  /** For "life": random source in [0, 1). Default Math.random. */
-  random?: () => number;
 }
 
 // ---- stateless patterns (formulas from the reference artifact; k = scale, S = size) ----
@@ -71,74 +69,25 @@ function spiral(o: PatternOptions = {}): Pattern {
   };
 }
 
-// ---- life: Conway's game of life on the size×size grid, one step per 0.12 s ----
+/** Metaball field strength for "blobs", tuned so ~40-55% of the filler is dark. */
+const BLOBS_R = 0.024;
 
-function life(o: PatternOptions = {}): Pattern {
-  const random = o.random ?? Math.random;
-  let grid: Uint8Array | null = null;
-  let gridSize = 0;
-  let lastT = 0; // t at the previous update
-  let stepT = 0; // t up to which steps have been applied
-
-  const seed = (s: number): void => {
-    gridSize = s;
-    const g = new Uint8Array(s * s);
-    for (let i = 0; i < g.length; i++) g[i] = random() < 0.33 ? 1 : 0;
-    grid = g;
-  };
-
-  // One life step, with wrap-around edges. Re-seed a few cells when the
-  // population gets low or the grid stops changing.
-  const step = (): void => {
-    const g = grid;
-    if (!g) return;
-    const s = gridSize;
-    const n = new Uint8Array(s * s);
-    let pop = 0;
-    let changed = 0;
-    for (let y = 0; y < s; y++)
-      for (let x = 0; x < s; x++) {
-        let c = 0;
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++)
-            if (dx || dy) c += g[((y + dy + s) % s) * s + ((x + dx + s) % s)];
-        const v = g[y * s + x];
-        const nv = c === 3 || (v === 1 && c === 2) ? 1 : 0;
-        n[y * s + x] = nv;
-        pop += nv;
-        if (nv !== v) changed++;
-      }
-    grid = n;
-    if (pop < s * s * 0.04 || changed < s * 0.6) {
-      for (let i = 0; i < s * s * 0.08; i++) n[(random() * s * s) | 0] = 1;
-    }
-  };
-
+/**
+ * blobs: soft round shapes (metaballs) that move over the code, join and
+ * separate. Stateless: the value depends only on x, y, t and size.
+ */
+function blobs(o: PatternOptions = {}): Pattern {
+  const k = o.scale ?? 1;
   return {
-    name: "life",
-    update(t, size) {
-      if (!grid || size !== gridSize) {
-        seed(size);
-        lastT = t;
-        stepT = t;
-        return;
+    name: "blobs",
+    at: (x, y, t, S) => {
+      let v = 0;
+      for (let i = 0; i < 5; i++) {
+        const bx = S / 2 + Math.sin(t * (0.8 + i * 0.21) + i * 1.7) * S * 0.42;
+        const by = S / 2 + Math.cos(t * (0.6 + i * 0.29) + i * 2.3) * S * 0.42;
+        v += (S * S * BLOBS_R * k * k) / ((x - bx) ** 2 + (y - by) ** 2 + 1);
       }
-      if (t < lastT) {
-        // Time went backwards: start over.
-        seed(size);
-        lastT = t;
-        stepT = t;
-        return;
-      }
-      const steps = Math.min(10, Math.floor((t - stepT) / 0.12));
-      for (let i = 0; i < steps; i++) step();
-      if (steps > 0) stepT += steps * 0.12;
-      lastT = t;
-    },
-    at(x, y, _t, size) {
-      const g = grid;
-      if (!g || size !== gridSize) return false;
-      return g[y * size + x] === 1;
+      return v > 1;
     },
   };
 }
@@ -150,7 +99,7 @@ export const patterns = {
   wave,
   ripple,
   spiral,
-  life,
+  blobs,
 };
 
 /** Create a built-in pattern by name. Throws on an unknown name. */
@@ -162,8 +111,8 @@ export function createPattern(name: PatternName, opts: PatternOptions = {}): Pat
       return ripple(opts);
     case "spiral":
       return spiral(opts);
-    case "life":
-      return life(opts);
+    case "blobs":
+      return blobs(opts);
     default:
       throw new Error(`Unknown pattern: ${String(name)}`);
   }
