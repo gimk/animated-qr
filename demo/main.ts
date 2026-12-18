@@ -1,5 +1,6 @@
 import {
   animateQr,
+  getStats,
   PATTERN_NAMES,
   type Ecl,
   type PatternInput,
@@ -23,6 +24,7 @@ const canvas = getEl<HTMLCanvasElement>("qr-canvas");
 const canvasFrame = getEl<HTMLDivElement>("canvas-frame");
 const togglePlayBtn = getEl<HTMLButtonElement>("toggle-play");
 const infoLine = getEl<HTMLParagraphElement>("info-line");
+const infoHint = getEl<HTMLParagraphElement>("info-hint");
 const textError = getEl<HTMLParagraphElement>("text-error");
 
 const inputText = getEl<HTMLInputElement>("opt-text");
@@ -114,15 +116,10 @@ function updateReadouts(state: DemoState): void {
 }
 
 function updateInfo(ctrl: QrController): void {
-  const { version, size, ecl, cls } = ctrl.layout;
-  let filler = 0;
-  for (let i = 0; i < cls.length; i++) {
-    if (cls[i] === 2) filler++;
-  }
-  const total = cls.length;
-  const share = total > 0 ? ((filler / total) * 100).toFixed(1) : "0.0";
+  const s = getStats(ctrl.layout);
   infoLine.textContent =
-    `Version ${version} · ${size}×${size} modules · ECL ${ecl} · ${filler} filler modules (${share}%)`;
+    `Version ${s.version} · ${s.size}×${s.size} modules · level ${s.ecl} · ${Math.round(s.animatedShare * 100)}% can animate`;
+  infoHint.hidden = s.animatedShare >= 0.1;
 }
 
 function updateSnippets(state: DemoState): void {
@@ -188,6 +185,7 @@ const controller = animateQr(canvas, {
   dark: initialState.dark,
   light: effectiveLight(initialState),
   invert: initialState.invert,
+  warnings: false, // the demo shows the low-room hint itself
 });
 
 let lastGoodText = initialState.text;

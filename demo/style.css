@@ -165,6 +165,13 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.info-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
 .motion-note {
   margin: 0;
   font-size: 0.8rem;

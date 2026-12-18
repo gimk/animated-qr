@@ -13,5 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Built-in patterns: `wave`, `ripple`, `spiral`, `life`, and `off` (static spec padding), plus support for custom `PatternFn` functions and stateful `Pattern` objects.
 - Renderers: `renderPixels`, `toRgba` (Node-compatible, no DOM), and `canvasSide`.
 - Animation controller `animateQr` with `requestAnimationFrame` loop, FPS throttling, `IntersectionObserver` and `visibilitychange` pausing, and `prefers-reduced-motion` handling.
+- `getStats(layout)` and `QrStats`: how much of a code can animate (filler and remainder modules, used and free codewords).
+- Low-filler warning in `animateQr`: one console warning when less than 10% of the code can animate (`warnings: false` hides it).
 - Web component `<animated-qr>` (side-effect import `animated-qr/element`) and unregistered `AnimatedQrElement` class export.
 - Interactive demo page, GitHub Actions CI and Pages workflows, and documentation.

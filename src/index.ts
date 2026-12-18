@@ -4,6 +4,7 @@
  * that). AnimatedQrElement is exported as a class only.
  */
 export * from "./core.js";
+export * from "./stats.js";
 export * from "./patterns.js";
 export * from "./render.js";
 export * from "./animate.js";

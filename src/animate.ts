@@ -15,6 +15,7 @@
 import { build, type Ecl, type Layout } from "./core.js";
 import { frameAt, resolvePattern, type Pattern, type PatternInput, type PatternOptions } from "./patterns.js";
 import { canvasSide, renderPixels, type ColorOptions } from "./render.js";
+import { getStats } from "./stats.js";
 
 export interface AnimateOptions extends ColorOptions {
   text: string;
@@ -29,6 +30,7 @@ export interface AnimateOptions extends ColorOptions {
   speed?: number; // time multiplier, default 1
   reducedMotion?: "respect" | "ignore"; // default "respect"
   onFrame?: (modules: Uint8Array, layout: Layout, t: number) => void;
+  warnings?: boolean; // default true: warn once in the console when less than 10% of the code can animate
 }
 
 export interface QrController {
@@ -78,6 +80,18 @@ export function animateQr(canvas: HTMLCanvasElement, options: AnimateOptions): Q
   let pageVisible = typeof document === "undefined" ? true : !document.hidden;
   let reduced = false;
   let stopped = false;
+  let warned = false;
+
+  // Low-filler warning: at most once per controller, only after a build.
+  function maybeWarn(): void {
+    if (warned || opts.warnings === false || pattern === null || typeof console === "undefined") return;
+    const s = getStats(L);
+    if (s.animatedShare >= 0.1) return;
+    warned = true;
+    console.warn(
+      `[animated-qr] Only ${Math.round(s.animatedShare * 100)}% of the code can animate (version ${s.version}, level ${s.ecl}, ${s.usedBytes} bytes used). For more room: use a shorter text, ecl "L", or a higher minVersion. Set warnings: false to hide this message.`,
+    );
+  }
 
   const now = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
   const dpr = (): number =>
@@ -217,6 +231,7 @@ export function animateQr(canvas: HTMLCanvasElement, options: AnimateOptions): Q
       resize();
       draw(t);
       startLoop();
+      maybeWarn();
     },
     setPattern(p: PatternInput, o?: PatternOptions) {
       pattern = resolvePattern(p, o ?? opts.patternOptions);
@@ -262,6 +277,7 @@ export function animateQr(canvas: HTMLCanvasElement, options: AnimateOptions): Q
         draw(t);
         startLoop();
       }
+      if (nextL) maybeWarn();
     },
     renderAt(atT: number) {
       t = atT;
@@ -274,5 +290,6 @@ export function animateQr(canvas: HTMLCanvasElement, options: AnimateOptions): Q
   resize();
   draw(0);
   startLoop();
+  maybeWarn();
   return controller;
 }

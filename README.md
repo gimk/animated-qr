@@ -17,7 +17,7 @@ A QR code holds more data than a short text needs. The standard fills the rest w
 | Filler | The unused padding bytes (and a few remainder bits) | Your pattern draws here |
 | Error correction | Reed–Solomon bytes, calculated from all the data bytes | Calculated again each frame, so they look like noise |
 
-Short text leaves more filler: at version 5 with a short URL, about 38.5% of the code is filler.
+Short text leaves more filler: at version 5 with a short URL, about 38.5% of the code is filler. See [More room to animate](#more-room-to-animate).
 
 It is a TypeScript library with zero runtime dependencies: a pixel renderer for canvas, a DOM-free RGBA output for Node, and an `<animated-qr>` web component that works from a CDN with no build step.
 
@@ -89,6 +89,42 @@ renderPixels(ctx, layout, modules, { moduleSize: 8 });
 const { width, height, data } = toRgba(layout, modules, { moduleSize: 4 });
 ```
 
+## More room to animate
+
+The pattern can draw only in the filler. `getStats(layout)` tells you how much of the code that is:
+
+```ts
+import { build, getStats } from "animated-qr";
+
+const stats = getStats(build({ text: "https://example.com", minVersion: 5 }));
+stats.animatedShare; // 0.385: 38.5% of the modules can animate
+```
+
+`animateQr` writes a warning in the console when less than 10% of the code can animate. Set `warnings: false` to hide it.
+
+To get more room, change these, in order of effect:
+
+1. **Use a shorter text.** This has the largest effect. Use a short URL, or remove the parts that are not necessary.
+2. **Use a lower error-correction level.** `ecl: "L"` gives more room than `"M"`, but the code can repair less damage. This is fine on a screen and less good for print.
+3. **Use a higher version.** A higher `minVersion` gives more room, but the code has more modules. At the same size, each module is smaller, so the code is harder to scan from far away.
+
+Share of the code that can animate, at level M:
+
+| Text | Version 3 | Version 5 | Version 7 | Version 10 |
+| --- | --- | --- | --- | --- |
+| `https://example.com` (19 characters) | 23% | 38% | 41% | 48% |
+| A 35-character URL | 7% | 29% | 34% | 44% |
+| A 62-character URL with a query | — | 13% | 24% | 37% |
+
+To compare versions for your text:
+
+```ts
+for (const v of [5, 6, 7, 8, 10]) {
+  const s = getStats(build({ text, minVersion: v }));
+  console.log(`version ${s.version}: ${s.size}×${s.size} modules, ${Math.round(s.animatedShare * 100)}% can animate`);
+}
+```
+
 ## API reference
 
 ### `animateQr(canvas, options)`
@@ -113,6 +149,7 @@ Draws into `canvas` using `requestAnimationFrame` and returns a `QrController`. 
 | `invert` | `boolean` | `false` | Swap dark and light colours. |
 | `quietZone` | `number` | `4` | Quiet zone width in modules. |
 | `onFrame` | `(modules: Uint8Array, layout: Layout, t: number) => void` | `undefined` | Called after each drawn frame. |
+| `warnings` | `boolean` | `true` | Write a console warning when less than 10% of the code can animate. |
 
 ### `QrController`
 
@@ -269,6 +306,7 @@ The pixel renderer accepts `ColorOptions`: `dark` (default `"#111214"`), `light`
 - `renderStatic(L)` — renders the current layout without updating filler bytes.
 - `minVersion(bytes, ecl, minV?)` — computes the smallest QR version that fits `bytes` at `ecl`.
 - `dataCodewords(ver, ecl)` — returns data codeword capacity for `ver` and `ecl`.
+- `getStats(layout)` — returns `{ version, size, ecl, modules, animatedModules, animatedShare, usedBytes, freeBytes }`. `animatedShare` is the share (0 to 1) of modules that the pattern can draw.
 - `ModuleClass` — `{ Function: 0, Content: 1, Filler: 2, ErrorCorrection: 3, Remainder: 4 }`.
 - Key `Layout` fields: `text`, `version`, `ecl`, `size` (modules per side), `cls` (`Uint8Array` of `ModuleClass` values), `modules` (`Uint8Array` of `0` / `1`).
 
