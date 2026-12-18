@@ -10,7 +10,7 @@ import "../src/element.ts";
 
 const DEFAULT_DARK = "#111214";
 const DEFAULT_LIGHT = "#ffffff";
-const CDN_URL = "https://cdn.jsdelivr.net/npm/animated-qr-code@0.1/dist/element.js";
+const CDN_URL = "https://cdn.jsdelivr.net/npm/animated-qr@0.1/dist/element.js";
 
 function getEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -163,7 +163,7 @@ function updateSnippets(state: DemoState): void {
   if (state.invert) optsLines.push("  invert: true,");
 
   snippetNpm.textContent =
-    `import { animateQr } from "animated-qr-code";\n\n` +
+    `import { animateQr } from "animated-qr";\n\n` +
     `const canvas = document.querySelector("canvas");\n` +
     `const ctrl = animateQr(canvas, {\n${optsLines.join("\n")}\n});`;
 }

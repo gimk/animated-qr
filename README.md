@@ -1,8 +1,8 @@
-# animated-qr-code
+# animated-qr
 
 Standards-valid, scannable animated QR codes drawn in the unused padding codewords, with zero runtime dependencies.
 
-Live demo: https://gimk.github.io/animated-qr-code/
+Live demo: https://gimk.github.io/animated-qr/
 
 ## The idea
 
@@ -36,7 +36,7 @@ On each frame, the library asks the active pattern what colour each filler modul
 ## Install
 
 ```bash
-npm install animated-qr-code
+npm install animated-qr
 ```
 
 ## Quick start
@@ -44,7 +44,7 @@ npm install animated-qr-code
 ### npm + `animateQr`
 
 ```ts
-import { animateQr } from "animated-qr-code";
+import { animateQr } from "animated-qr";
 
 const canvas = document.querySelector("canvas")!;
 const controller = animateQr(canvas, {
@@ -56,17 +56,17 @@ const controller = animateQr(canvas, {
 ### CDN web component (no build step)
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/animated-qr-code@0.1/dist/element.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/animated-qr@0.1/dist/element.js"></script>
 <animated-qr text="https://example.com" pattern="wave"></animated-qr>
 ```
 
-You can also load it from unpkg with the same path: `https://unpkg.com/animated-qr-code@0.1/dist/element.js`.
+You can also load it from unpkg with the same path: `https://unpkg.com/animated-qr@0.1/dist/element.js`.
 
 To import the library functions directly from a CDN:
 
 ```html
 <script type="module">
-  import { animateQr } from "https://cdn.jsdelivr.net/npm/animated-qr-code@0.1/dist/index.js";
+  import { animateQr } from "https://cdn.jsdelivr.net/npm/animated-qr@0.1/dist/index.js";
   animateQr(document.querySelector("canvas"), { text: "https://example.com" });
 </script>
 ```
@@ -76,7 +76,7 @@ To import the library functions directly from a CDN:
 Use `build`, `frameAt`, and `renderPixels` (or `toRgba` in Node or WebGL) when you manage the loop or drawing surface yourself.
 
 ```ts
-import { build, createPattern, frameAt, renderPixels, toRgba } from "animated-qr-code";
+import { build, createPattern, frameAt, renderPixels, toRgba } from "animated-qr";
 
 const layout = build({ text: "https://example.com", minVersion: 5 });
 const pattern = createPattern("wave");
@@ -130,7 +130,7 @@ Draws into `canvas` using `requestAnimationFrame` and returns a `QrController`. 
 
 ### `<animated-qr>` web component
 
-Import `animated-qr-code/element` (or load `dist/element.js` from a CDN) to register `<animated-qr>`. Importing `animated-qr-code` also exports `AnimatedQrElement` without registering it.
+Import `animated-qr/element` (or load `dist/element.js` from a CDN) to register `<animated-qr>`. Importing `animated-qr` also exports `AnimatedQrElement` without registering it.
 
 All attributes except `text` are optional and react to live changes.
 
@@ -195,7 +195,7 @@ The library calls the function only for the filler and remainder modules. The ot
 A function is enough for a pattern that depends only on `x`, `y` and `t`:
 
 ```ts
-import { animateQr } from "animated-qr-code";
+import { animateQr } from "animated-qr";
 
 // A diamond that grows from the centre.
 animateQr(canvas, {
@@ -210,7 +210,7 @@ animateQr(canvas, {
 For a pattern with state, give an object with `at` and an optional `update(t, size)`. The library calls `update` once per frame, before it calls `at`. Use a factory function, so that each animation gets its own state:
 
 ```ts
-import { animateQr, type Pattern } from "animated-qr-code";
+import { animateQr, type Pattern } from "animated-qr";
 
 // Drops that fall down each column.
 function rain(): Pattern {

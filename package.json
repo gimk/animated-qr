@@ -1,5 +1,5 @@
 {
-  "name": "animated-qr-code",
+  "name": "animated-qr",
   "version": "0.1.0",
   "description": "Animated QR codes: the spare capacity plays an animation, and every frame stays a valid, scannable QR code.",
   "license": "MIT",
@@ -17,10 +17,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gimk/animated-qr-code.git"
+    "url": "git+https://github.com/gimk/animated-qr.git"
   },
-  "homepage": "https://gimk.github.io/animated-qr-code/",
-  "bugs": "https://github.com/gimk/animated-qr-code/issues",
+  "homepage": "https://gimk.github.io/animated-qr/",
+  "bugs": "https://github.com/gimk/animated-qr/issues",
   "engines": {
     "node": ">=18"
   },
