@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>animated-qr-code</title>
+    <meta
+      name="description"
+      content="Standards-valid animated QR codes drawn in the unused padding codewords, with zero runtime dependencies."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div>
+          <h1>animated-qr-code</h1>
+          <p class="tagline">
+            Standards-valid, scannable QR codes animated inside their unused padding codewords.
+          </p>
+        </div>
+        <nav class="header-links" aria-label="Project links">
+          <a href="https://github.com/gimk/animated-qr-code">GitHub</a>
+          <a href="https://www.npmjs.com/package/animated-qr-code">npm</a>
+        </nav>
+      </header>
+
+      <main>
+        <section aria-labelledby="demo-heading">
+          <h2 id="demo-heading" hidden>Live demo</h2>
+          <div class="playground">
+            <div class="preview-panel">
+              <div class="canvas-frame" id="canvas-frame">
+                <canvas
+                  id="qr-canvas"
+                  role="img"
+                  aria-label="Animated QR code preview"
+                ></canvas>
+              </div>
+              <div class="preview-actions">
+                <button type="button" id="toggle-play" class="primary">Pause</button>
+              </div>
+              <p class="info-line" id="info-line" aria-live="polite"></p>
+              <p class="motion-note">
+                Respects <code>prefers-reduced-motion</code> automatically.
+              </p>
+            </div>
+
+            <form class="controls-panel" id="controls" aria-label="QR code options">
+              <div class="field">
+                <label for="opt-text">Text</label>
+                <input
+                  id="opt-text"
+                  type="text"
+                  value="https://gimk.github.io/animated-qr-code/"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <p class="error-msg" id="text-error" role="alert"></p>
+              </div>
+
+              <div class="field">
+                <label for="opt-pattern">Pattern</label>
+                <select id="opt-pattern"></select>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="opt-ecl">ECL</label>
+                  <select id="opt-ecl">
+                    <option value="L">L (7%)</option>
+                    <option value="M" selected>M (15%)</option>
+                    <option value="Q">Q (25%)</option>
+                    <option value="H">H (30%)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-min-version">Min version</label>
+                  <input
+                    id="opt-min-version"
+                    type="number"
+                    min="1"
+                    max="40"
+                    step="1"
+                    value="5"
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="opt-speed">
+                    <span>Speed</span>
+                    <span class="value-readout" id="val-speed">1.0×</span>
+                  </label>
+                  <input
+                    id="opt-speed"
+                    type="range"
+                    min="0"
+                    max="3"
+                    step="0.1"
+                    value="1"
+                  />
+                </div>
+                <div class="field">
+                  <label for="opt-fps">
+                    <span>FPS</span>
+                    <span class="value-readout" id="val-fps">12</span>
+                  </label>
+                  <input
+                    id="opt-fps"
+                    type="range"
+                    min="1"
+                    max="60"
+                    step="1"
+                    value="12"
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="opt-scale">
+                    <span>Scale</span>
+                    <span class="value-readout" id="val-scale">1.0</span>
+                  </label>
+                  <input
+                    id="opt-scale"
+                    type="range"
+                    min="0.5"
+                    max="3"
+                    step="0.1"
+                    value="1"
+                  />
+                </div>
+                <div class="field">
+                  <label for="opt-size">
+                    <span>Size</span>
+                    <span class="value-readout" id="val-size">288 px</span>
+                  </label>
+                  <input
+                    id="opt-size"
+                    type="range"
+                    min="128"
+                    max="512"
+                    step="16"
+                    value="288"
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="opt-dark">Dark colour</label>
+                  <input id="opt-dark" type="color" value="#111214" />
+                </div>
+                <div class="field">
+                  <label for="opt-light">Light colour</label>
+                  <input id="opt-light" type="color" value="#ffffff" />
+                </div>
+              </div>
+
+              <div class="checkbox-row">
+                <label class="checkbox-label" for="opt-transparent">
+                  <input id="opt-transparent" type="checkbox" />
+                  <span>Transparent background</span>
+                </label>
+                <label class="checkbox-label" for="opt-invert">
+                  <input id="opt-invert" type="checkbox" />
+                  <span>Invert</span>
+                </label>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section aria-labelledby="use-heading">
+          <h2 id="use-heading">Use it</h2>
+          <div class="snippets">
+            <div class="snippet-card">
+              <div class="snippet-head">
+                <h3>Web component (CDN)</h3>
+                <button type="button" data-copy="snippet-cdn">Copy</button>
+              </div>
+              <pre><code id="snippet-cdn"></code></pre>
+            </div>
+            <div class="snippet-card">
+              <div class="snippet-head">
+                <h3>npm + animateQr</h3>
+                <button type="button" data-copy="snippet-npm">Copy</button>
+              </div>
+              <pre><code id="snippet-npm"></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="gallery-heading">
+          <h2 id="gallery-heading">Gallery</h2>
+          <div class="gallery">
+            <figure class="gallery-card">
+              <animated-qr
+                text="https://gimk.github.io/animated-qr-code/"
+                pattern="wave"
+                size="160"
+                min-version="5"
+              ></animated-qr>
+              <figcaption>wave</figcaption>
+            </figure>
+
+            <figure class="gallery-card dark-card">
+              <animated-qr
+                text="https://gimk.github.io/animated-qr-code/"
+                pattern="ripple"
+                size="160"
+                min-version="5"
+                invert
+              ></animated-qr>
+              <figcaption>ripple (inverted)</figcaption>
+            </figure>
+
+            <figure class="gallery-card">
+              <animated-qr
+                text="https://gimk.github.io/animated-qr-code/"
+                pattern="spiral"
+                size="160"
+                min-version="5"
+                dark="#5b21b6"
+                light="#f3e8ff"
+              ></animated-qr>
+              <figcaption>spiral (violet)</figcaption>
+            </figure>
+
+            <figure class="gallery-card accent-card">
+              <animated-qr
+                text="https://gimk.github.io/animated-qr-code/"
+                pattern="wave"
+                size="160"
+                min-version="5"
+                dark="#f4f7f9"
+                light="transparent"
+              ></animated-qr>
+              <figcaption>wave (transparent)</figcaption>
+            </figure>
+
+            <figure class="gallery-card">
+              <animated-qr
+                text="https://gimk.github.io/animated-qr-code/"
+                pattern="ripple"
+                size="160"
+                min-version="5"
+                dark="#0f5132"
+                light="#eefaf2"
+              ></animated-qr>
+              <figcaption>ripple (green)</figcaption>
+            </figure>
+
+            <figure class="gallery-card">
+              <animated-qr
+                text="https://gimk.github.io/animated-qr-code/"
+                pattern="life"
+                size="160"
+                min-version="6"
+              ></animated-qr>
+              <figcaption>life (Game of Life)</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="how-it-works" aria-labelledby="how-heading">
+          <h2 id="how-heading">How it works</h2>
+          <p>
+            When a QR code holds short text, the encoder fills the unused data capacity with
+            padding codewords after the terminator. Standard decoders stop reading at the
+            terminator and ignore those padding bytes. On each frame, this library asks the
+            active pattern which colour each filler module should be, undoes the QR mask to
+            recover the matching padding bytes, and recomputes the Reed–Solomon error
+            correction codewords. Function patterns, message data, and error correction stay
+            valid, so every frame is a complete, scannable QR code.
+          </p>
+        </section>
+      </main>
+
+      <footer>
+        <p>MIT © 2026 gimk</p>
+      </footer>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
