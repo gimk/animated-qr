@@ -7,17 +7,35 @@
 import { ModuleClass, type Ecl, type Layout } from "./core.js";
 
 export interface QrStats {
-  version: number; // L.version
-  size: number; // L.size, modules per side
-  ecl: Ecl; // L.ecl
-  modules: number; // L.N, all modules
-  animatedModules: number; // L.counts[2] + L.counts[4] (filler + remainder)
-  animatedShare: number; // animatedModules / modules, 0..1
-  usedBytes: number; // L.C, codewords used by the content (mode, length, text, terminator)
-  freeBytes: number; // L.cap - L.C, filler codewords
+  /** QR version of the layout (L.version). */
+  version: number;
+  /** Modules per side (L.size). */
+  size: number;
+  /** Error correction level (L.ecl). */
+  ecl: Ecl;
+  /** All modules in the code (L.N = size * size). */
+  modules: number;
+  /** Modules the pattern can draw: filler + remainder (L.counts[2] + L.counts[4]). */
+  animatedModules: number;
+  /** Share of modules that can animate: animatedModules / modules, 0..1. */
+  animatedShare: number;
+  /** Codewords used by the content: mode, length, text, terminator (L.C). */
+  usedBytes: number;
+  /** Filler codewords: L.cap - L.C. */
+  freeBytes: number;
 }
 
-/** How much of a layout can animate. Pure, no DOM. */
+/**
+ * How much of a layout can animate. Pure, no DOM.
+ *
+ * @example
+ * ```ts
+ * import { build, getStats } from "animated-qr";
+ *
+ * const stats = getStats(build({ text: "https://example.com", minVersion: 5 }));
+ * stats.animatedShare; // 0.385: 38.5% of the modules can animate
+ * ```
+ */
 export function getStats(L: Layout): QrStats {
   const animatedModules = L.counts[ModuleClass.Filler] + L.counts[ModuleClass.Remainder];
   return {

@@ -13,7 +13,9 @@ import { frame, padFiller, type Layout } from "./core.js";
 export type PatternFn = (x: number, y: number, t: number, size: number) => boolean;
 
 export interface Pattern {
+  /** Pattern name, for display and debugging. */
   readonly name: string;
+  /** Decide for each filler module (x, y) at time t whether it is dark. */
   at: PatternFn;
   /** Optional: called once per frame, before `at`, with the same t and size. For stateful patterns. */
   update?(t: number, size: number): void;
@@ -21,7 +23,9 @@ export interface Pattern {
 
 /** What the API accepts wherever a pattern is expected. "off" or null = static spec padding. */
 export type PatternInput = PatternName | "off" | null | PatternFn | Pattern;
+/** Names of the built-in patterns. */
 export type PatternName = "wave" | "ripple" | "spiral" | "life";
+/** All pattern names the `pattern` option and attribute accept, including "off". */
 export const PATTERN_NAMES: readonly ["wave", "ripple", "spiral", "life", "off"] = [
   "wave",
   "ripple",
@@ -141,6 +145,7 @@ function life(o: PatternOptions = {}): Pattern {
 
 // ---- the public factories and resolvers ----
 
+/** Factory helpers that create a fresh Pattern instance per call. */
 export const patterns = {
   wave,
   ripple,
@@ -148,6 +153,7 @@ export const patterns = {
   life,
 };
 
+/** Create a built-in pattern by name. Throws on an unknown name. */
 export function createPattern(name: PatternName, opts: PatternOptions = {}): Pattern {
   switch (name) {
     case "wave":
@@ -163,7 +169,16 @@ export function createPattern(name: PatternName, opts: PatternOptions = {}): Pat
   }
 }
 
-/** Turn any PatternInput into a Pattern, or null for "off"/null. */
+/**
+ * Turn any PatternInput into a Pattern, or null for "off"/null.
+ *
+ * @example
+ * ```ts
+ * import { resolvePattern } from "animated-qr";
+ *
+ * const pattern = resolvePattern((x, y, t) => x % 4 === 0);
+ * ```
+ */
 export function resolvePattern(p: PatternInput, opts?: PatternOptions): Pattern | null {
   if (p === null || p === "off") return null;
   if (typeof p === "string") return createPattern(p, opts);
@@ -173,7 +188,15 @@ export function resolvePattern(p: PatternInput, opts?: PatternOptions): Pattern 
 
 /**
  * One frame: calls pattern.update?.(t, L.size), then frame(L, ...). With null,
- * calls padFiller(L). Returns L.modules.
+ * calls padFiller(L). Returns L.modules (1 = dark), a valid QR code.
+ *
+ * @example
+ * ```ts
+ * import { build, createPattern, frameAt } from "animated-qr";
+ *
+ * const layout = build({ text: "https://example.com", minVersion: 5 });
+ * const modules = frameAt(layout, createPattern("wave"), 0.5);
+ * ```
  */
 export function frameAt(L: Layout, pattern: Pattern | null, t: number): Uint8Array {
   if (!pattern) return padFiller(L);

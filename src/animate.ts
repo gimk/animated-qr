@@ -18,34 +18,72 @@ import { canvasSide, renderPixels, type ColorOptions } from "./render.js";
 import { getStats } from "./stats.js";
 
 export interface AnimateOptions extends ColorOptions {
+  /** Content encoded in the QR code. Required. */
   text: string;
-  pattern?: PatternInput; // default "wave"
+  /** Built-in pattern name, "off", null, a PatternFn, or a Pattern. Default: "wave". */
+  pattern?: PatternInput;
+  /** Options passed to createPattern / resolvePattern (scale, random). Default: {} (none). */
   patternOptions?: PatternOptions;
-  ecl?: Ecl; // default "M"
-  version?: number | "auto"; // default "auto"
-  minVersion?: number; // default 5 (so the filler has room to animate)
-  mask?: number | "auto"; // default "auto"
-  size?: number; // CSS pixels of the canvas side, default 256
-  fps?: number; // frames per second, default 12
-  speed?: number; // time multiplier, default 1
-  reducedMotion?: "respect" | "ignore"; // default "respect"
+  /** Error correction level: "L" | "M" | "Q" | "H". Default: "M". */
+  ecl?: Ecl;
+  /** Fixed QR version (1-40), or "auto" to pick the smallest that fits. Default: "auto". */
+  version?: number | "auto";
+  /** Minimum QR version when version is "auto", so the filler has room to animate. Default: 5. */
+  minVersion?: number;
+  /** Fixed mask pattern (0-7), or "auto" to pick the lowest-penalty one. Default: "auto". */
+  mask?: number | "auto";
+  /** Target CSS side length of the canvas in pixels. Default: 256. */
+  size?: number;
+  /** Maximum frames drawn per second. Default: 12. */
+  fps?: number;
+  /** Time multiplier applied to t. Default: 1. */
+  speed?: number;
+  /** When "respect" and prefers-reduced-motion matches, draw one static frame (t = 0) and do not loop. Default: "respect". */
+  reducedMotion?: "respect" | "ignore";
+  /** Called after each drawn frame, with the modules, the layout and t. Default: undefined (not called). */
   onFrame?: (modules: Uint8Array, layout: Layout, t: number) => void;
-  warnings?: boolean; // default true: warn once in the console when less than 10% of the code can animate
+  /** Warn once in the console when less than 10% of the code can animate. Default: true. */
+  warnings?: boolean;
 }
 
 export interface QrController {
+  /** Current QR layout. */
   readonly layout: Layout;
-  readonly playing: boolean; // true when the loop runs
+  /** True while the animation loop is running. */
+  readonly playing: boolean;
+  /** Start or resume the animation loop. */
   play(): void;
+  /** Pause the animation loop. */
   pause(): void;
-  stop(): void; // pause + disconnect all observers/listeners; the controller is dead after this
-  setText(text: string): void; // rebuilds the layout, redraws
+  /** Pause and disconnect all observers and listeners. The controller cannot be reused after stop(). */
+  stop(): void;
+  /** Rebuild the layout for text and redraw. */
+  setText(text: string): void;
+  /** Change the active pattern and optional pattern options. */
   setPattern(p: PatternInput, opts?: PatternOptions): void;
+  /** Update any subset of options. Rebuilds when text, ecl, version, minVersion or mask change; resizes when size or quietZone change. */
   setOptions(o: Partial<AnimateOptions>): void;
   /** Draw one frame now at time t (seconds) without changing play state. */
   renderAt(t: number): void;
 }
 
+/**
+ * Draw an animated QR code into canvas and return a QrController.
+ * The loop uses requestAnimationFrame, draws at most `fps` times a second,
+ * pauses when the canvas is off screen or the tab is hidden, and honours
+ * prefers-reduced-motion (see AnimateOptions).
+ *
+ * @example
+ * ```ts
+ * import { animateQr } from "animated-qr";
+ *
+ * const controller = animateQr(document.querySelector("canvas")!, {
+ *   text: "https://example.com",
+ *   pattern: "wave",
+ * });
+ * controller.pause();
+ * ```
+ */
 export function animateQr(canvas: HTMLCanvasElement, options: AnimateOptions): QrController {
   const opts: AnimateOptions = {
     pattern: "wave",

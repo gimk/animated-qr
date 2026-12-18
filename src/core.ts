@@ -13,6 +13,7 @@
  * 3 error correction (solved each frame), 4 remainder bits (ignored, animated).
  */
 
+/** Error correction level: L (7%), M (15%), Q (25%), H (30%) recovery. */
 export type Ecl = "L" | "M" | "Q" | "H";
 
 /** The module classes stored in Layout.cls. */
@@ -54,6 +55,7 @@ function rawDataModules(ver: number): number {
   }
   return r;
 }
+/** Data codeword capacity of a QR version (1-40) at an error correction level. */
 export function dataCodewords(ver: number, ecl: Ecl): number {
   const e = ECL[ecl].i;
   return Math.floor(rawDataModules(ver) / 8) - EC_PER_BLOCK[e][ver] * NUM_BLOCKS[e][ver];
@@ -126,6 +128,7 @@ function encodeContent(bytes: Uint8Array, ver: number, cap: number): Uint8Array 
   return out;
 }
 
+/** Smallest QR version that fits bytes at ecl, at least minV (default 1). Returns -1 when nothing fits. */
 export function minVersion(bytes: Uint8Array, ecl: Ecl, minV?: number): number {
   for (let v = Math.max(1, minV || 1); v <= 40; v++) {
     if (contentBits(bytes, v) <= dataCodewords(v, ecl) * 8) return v;
@@ -154,17 +157,25 @@ function alignmentPositions(ver: number, size: number): number[] {
   return r;
 }
 
+/** One Reed–Solomon block: a range of codewords in Layout.data. */
 export interface Block {
+  /** Index of the first codeword of the block in Layout.data. */
   start: number;
+  /** Number of data codewords in the block. */
   len: number;
 }
 
 /** Everything about a code that does not change from frame to frame. */
 export interface Layout {
+  /** The encoded text. */
   text: string;
+  /** QR version (1-40). */
   version: number;
+  /** Error correction level. */
   ecl: Ecl;
+  /** Modules per side: version * 4 + 17. */
   size: number;
+  /** Total number of modules: size * size. */
   N: number;
   isFunc: Uint8Array;
   base: Uint8Array;
@@ -174,6 +185,7 @@ export interface Layout {
   seq: number[];
   blocks: Block[];
   ecLen: number;
+  /** Total data codeword capacity. */
   cap: number;
   content: Uint8Array;
   /** Number of content codewords. */
@@ -184,6 +196,7 @@ export interface Layout {
   remainder: Int32Array;
   maskBits: Uint8Array;
   mask: number;
+  /** Number of modules per class, indexed by ModuleClass (0..4). */
   counts: number[];
   data: Uint8Array;
   ec: Uint8Array;
@@ -194,16 +207,29 @@ export interface Layout {
 }
 
 export interface BuildOptions {
+  /** Content encoded in the QR code. Required. */
   text: string;
+  /** Error correction level: "L" | "M" | "Q" | "H". Default: "M". */
   ecl?: Ecl;
+  /** Fixed QR version (1-40), or "auto" to pick the smallest that fits. Default: "auto". */
   version?: number | "auto";
+  /** Minimum QR version when version is "auto". Default: 1. */
   minVersion?: number;
+  /** Fixed mask pattern (0-7), or "auto" to pick the lowest-penalty one. Default: "auto". */
   mask?: number | "auto";
 }
 
 /**
  * Build a layout: everything that does not change from frame to frame.
- * opts: { text, ecl: 'L'|'M'|'Q'|'H', version: 'auto' | n, minVersion: n, mask: 'auto' | 0..7 }
+ * Throws when the text does not fit the requested version and level.
+ *
+ * @example
+ * ```ts
+ * import { build } from "animated-qr";
+ *
+ * const layout = build({ text: "https://example.com", minVersion: 5 });
+ * layout.size; // modules per side
+ * ```
  */
 export function build(opts: BuildOptions): Layout {
   const ecl = opts.ecl || "M";
@@ -392,6 +418,7 @@ export function build(opts: BuildOptions): Layout {
   return L;
 }
 
+/** Switch mask pattern m (0-7) on L: recompute the mask bits and the format information. */
 export function setMask(L: Layout, m: number): void {
   const { size, N } = L;
   L.mask = m;

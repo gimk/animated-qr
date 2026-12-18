@@ -34,12 +34,53 @@ const ATTRIBUTES = [
   "label",
 ];
 
+/**
+ * The <animated-qr> custom element. Import "animated-qr/element" (or load
+ * dist/element.js from a CDN) to register it; this class alone does not
+ * register anything.
+ *
+ * Attributes (all optional except `text`, all react to live changes):
+ * - `text`: content encoded in the QR code. Required.
+ * - `pattern`: "wave" | "ripple" | "spiral" | "life" | "off". Default: "wave".
+ * - `ecl`: "L" | "M" | "Q" | "H". Default: "M".
+ * - `version`: fixed QR version (1-40) or "auto". Default: "auto".
+ * - `min-version`: minimum QR version. Default: 5.
+ * - `mask`: fixed mask (0-7) or "auto". Default: "auto".
+ * - `size`: target CSS side length in pixels. Default: 256.
+ * - `fps`: maximum frames per second. Default: 12.
+ * - `speed`: time multiplier. Default: 1.
+ * - `scale`: pattern scale multiplier. Default: 1.
+ * - `dark`: dark module colour (any CSS colour). Default: "#111214".
+ * - `light`: light module and quiet-zone colour, or "transparent". Default: "#ffffff".
+ * - `invert`: boolean attribute, swap dark and light colours. Default: false.
+ * - `quiet-zone`: quiet zone width in modules. Default: 4.
+ * - `paused`: boolean attribute, pause the animation when present. Default: false.
+ * - `label`: aria-label on the internal canvas. Default: "QR code: " + text.
+ *
+ * Events: when the text does not fit in a QR code, the element draws nothing
+ * and dispatches an "error" CustomEvent whose `detail` holds the Error.
+ *
+ * @example
+ * ```html
+ * <script type="module" src="https://cdn.jsdelivr.net/npm/animated-qr@0.1/dist/element.js"></script>
+ * <animated-qr text="https://example.com" pattern="wave"></animated-qr>
+ * ```
+ *
+ * @example
+ * ```ts
+ * const el = document.querySelector("animated-qr")!;
+ * el.pattern = (x, y, t) => (x + y + Math.floor(t)) % 2 === 0;
+ * el.addEventListener("error", (e) => console.warn((e as CustomEvent).detail));
+ * ```
+ */
 export class AnimatedQrElement extends Base {
   static get observedAttributes(): string[] {
     return ATTRIBUTES;
   }
 
+  /** The animation controller, or null before connect and after an error. */
   controller: QrController | null = null;
+  /** The current QR layout, or null when there is no controller. */
   layout: Layout | null = null;
 
   private canvas: HTMLCanvasElement | null = null;
@@ -60,10 +101,11 @@ export class AnimatedQrElement extends Base {
     this.canvas = canvas;
   }
 
-  /** Custom patterns from JS: el.pattern = (x, y, t, size) => ... (any PatternInput). */
+  /** Active pattern: the custom PatternInput set from JS, or the pattern attribute. */
   get pattern(): PatternInput | null {
     return this.customPattern ?? (this.getAttribute("pattern") as PatternInput | null);
   }
+  /** Set a custom pattern from JS: el.pattern = (x, y, t, size) => ... (any PatternInput). Null clears it. */
   set pattern(p: PatternInput | null) {
     this.customPattern = p;
     if (!this.controller) return;
@@ -95,10 +137,12 @@ export class AnimatedQrElement extends Base {
     });
   }
 
+  /** Start or resume the animation loop. */
   play(): void {
     this.controller?.play();
   }
 
+  /** Pause the animation loop. */
   pause(): void {
     this.controller?.pause();
   }
@@ -192,4 +236,11 @@ export class AnimatedQrElement extends Base {
       quietZone: num("quiet-zone", 4),
     };
   }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "animated-qr": AnimatedQrElement;
+  }
+  // The "error" event is a CustomEvent, so HTMLElementEventMap stays unchanged.
 }

@@ -82,6 +82,15 @@ export function renderPixels(
  * Pure, no DOM: the RGBA buffer of the pixel rendering. dark/light are
  * [r, g, b, a] arrays (0..255). Defaults: moduleSize 4, quietZone 4,
  * dark [17, 18, 20, 255], light [255, 255, 255, 255].
+ *
+ * @example
+ * ```ts
+ * import { build, frameAt, createPattern, toRgba } from "animated-qr";
+ *
+ * const layout = build({ text: "https://example.com" });
+ * const modules = frameAt(layout, createPattern("wave"), 0.5);
+ * const { width, height, data } = toRgba(layout, modules, { moduleSize: 4 });
+ * ```
  */
 export function toRgba(
   L: Layout,
